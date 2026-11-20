@@ -56,6 +56,8 @@ window.SITE_CONTENT = {
   ],
   protocol: {
     name: 'Протокол для тревожного ума',
+    price: 1490,
+    oldPrice: 3720,
     image: 'assets/impulse-life.jpg',
     url: 'https://t.me/jeni_reutova', // Личная переписка в Telegram для получения протокола.
     meta: '21 день',
