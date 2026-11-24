@@ -32,15 +32,15 @@
   }
   const portrait = safeImage(content.images.portrait);
   if (portrait) $('#hero-portrait').src = portrait;
-  if (safeImage(content.images.family)) $('#family-photo').innerHTML = `<img src="${escape(safeImage(content.images.family))}" alt="Евгения с детьми" loading="lazy">`;
+  if ($('#family-photo') && safeImage(content.images.family)) $('#family-photo').innerHTML = `<img src="${escape(safeImage(content.images.family))}" alt="Евгения с детьми" loading="lazy">`;
   const flowerImages = (Array.isArray(content.images.flowers) ? content.images.flowers : [content.images.flowers]).filter(safeImage);
-  $('#flowers-photos').innerHTML = flowerImages.map((src, index) => `<img src="${escape(safeImage(src))}" alt="Евгения ${index === 0 ? 'с букетом розовых и белых цветов' : 'с красными розами'}" loading="lazy">`).join('');
+  if ($('#flowers-photos')) $('#flowers-photos').innerHTML = flowerImages.map((src, index) => `<img src="${escape(safeImage(src))}" alt="Евгения ${index === 0 ? 'с букетом розовых и белых цветов' : 'с красными розами'}" loading="lazy">`).join('');
 
   $('#services').innerHTML = content.services.map((service, index) => `
     <article class="service-card">
       <h3>${escape(service.name)}</h3><p class="service-meta">${escape(service.meta)}</p>
-      <p class="service-description">${escape(service.description)}</p>
-      <details class="service-details"><summary>Подробнее о формате</summary><p>${escape(service.details)}</p></details>
+      ${service.description ? `<p class="service-description">${escape(service.description)}</p>` : ''}
+      <details class="service-details"><summary>Подробнее о формате работы</summary><p>${escape(service.details)}</p></details>
       <div class="service-bottom"><p class="service-price ${service.price == null ? 'pending' : ''}">${priceMarkup(service)}</p>
       <button class="button ${index === 0 ? 'button-primary' : 'button-secondary'}" data-book="${escape(service.id)}">${escape(service.button)} <span aria-hidden="true">↗</span></button></div>
     </article>`).join('');
@@ -70,7 +70,23 @@
   const reviewsContainer = $('#reviews-content');
   const reviewImages = content.reviews.filter((item) => safeImage(item.image));
   if (reviewImages.length) {
-    reviewsContainer.innerHTML = `<div class="review-photo-grid">${reviewImages.map((item, index) => `<button class="review-photo" data-gallery="reviews" data-index="${index}" aria-label="Открыть отзыв ${index + 1}"><img src="${escape(safeImage(item.image))}" alt="Отзыв клиентки ${index + 1}, личные данные скрыты" loading="lazy"><span>Читать отзыв <span aria-hidden="true">↗</span></span></button>`).join('')}</div><p class="gallery-hint">Нажмите на отзыв, чтобы прочитать его целиком.</p>`;
+    reviewsContainer.innerHTML = `<div class="diploma-track review-photo-track" id="review-photo-track" role="region" aria-label="Отзывы клиенток" tabindex="0">${reviewImages.map((item, index) => `<button class="review-photo" data-gallery="reviews" data-index="${index}" aria-label="Открыть отзыв ${index + 1}"><img src="${escape(safeImage(item.image))}" alt="Отзыв клиентки ${index + 1}, личные данные скрыты" loading="lazy"><span>Читать отзыв <span aria-hidden="true">↗</span></span></button>`).join('')}</div><div class="diploma-controls"><button id="review-prev" aria-label="Предыдущий отзыв" disabled>←</button><p id="review-status" aria-live="polite">1 из ${reviewImages.length}</p><button id="review-next" aria-label="Следующий отзыв" ${reviewImages.length < 2 ? 'disabled' : ''}>→</button></div><p class="gallery-hint">Листайте отзывы. Нажмите, чтобы прочитать целиком.</p>`;
+    const track = $('#review-photo-track');
+    let activeReview = 0;
+    const step = () => track.querySelector('.review-photo').getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap || '0');
+    const moveReview = index => track.scrollTo({left: Math.max(0, Math.min(reviewImages.length - 1, index)) * step(), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+    track.addEventListener('scroll', () => {
+      activeReview = Math.max(0, Math.min(reviewImages.length - 1, Math.round(track.scrollLeft / step())));
+      $('#review-status').textContent = `${activeReview + 1} из ${reviewImages.length}`;
+      $('#review-prev').disabled = activeReview === 0;
+      $('#review-next').disabled = activeReview === reviewImages.length - 1;
+    }, {passive: true});
+    $('#review-prev').addEventListener('click', () => moveReview(activeReview - 1));
+    $('#review-next').addEventListener('click', () => moveReview(activeReview + 1));
+    track.addEventListener('keydown', event => {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {event.preventDefault(); moveReview(activeReview + (event.key === 'ArrowRight' ? 1 : -1));}
+    });
+    window.addEventListener('resize', () => track.scrollTo({left: activeReview * step(), behavior: 'instant'}));
   } else if (content.reviews.length) {
     reviewsContainer.innerHTML = `<div class="reviews-track" id="review-track" tabindex="0" role="region" aria-label="Отзывы клиенток">${content.reviews.map((review) => `<article class="review-card"><blockquote>${escape(review.text)}</blockquote><cite>${escape(review.author || 'Анонимно')}</cite></article>`).join('')}</div>${content.reviews.length > 1 ? '<div class="review-controls"><button data-review-direction="-1" aria-label="Предыдущий отзыв">←</button><button data-review-direction="1" aria-label="Следующий отзыв">→</button></div>' : ''}`;
   } else {
@@ -84,7 +100,7 @@
       ? `<a class="button button-primary" href="${escape(protocolContact)}" target="_blank" rel="noopener noreferrer">Получить протокол <span aria-hidden="true">↗</span></a>`
       : '<button class="button button-primary" data-protocol>Получить протокол <span aria-hidden="true">↗</span></button>';
     $('#protocol-title').textContent = protocol.name;
-    $('#protocol-content').innerHTML = `<article class="service-card protocol-card"><img class="protocol-cover" src="${escape(safeImage(protocol.image))}" alt="Иллюстрация «Импульс — действие»" loading="lazy"><div class="protocol-copy"><h3>${escape(protocol.name)}</h3><p class="service-meta">${escape(protocol.meta)}</p><p class="service-description">${escape(protocol.description)}</p><details class="service-details protocol-details"><summary>Подробнее о формате</summary><p>${escape(protocol.details)}</p><ul>${protocol.benefits.map(item => `<li>${escape(item)}</li>`).join('')}</ul><p>${escape(protocol.closing)}</p></details><p class="service-price">${priceMarkup(protocol)}</p>${protocolButton}</div></article>`;
+    $('#protocol-content').innerHTML = `<article class="service-card protocol-card"><img class="protocol-cover" src="${escape(safeImage(protocol.image))}" alt="Иллюстрация «Импульс — действие»" loading="lazy"><div class="protocol-copy"><h3>${escape(protocol.name)}</h3><p class="service-meta">${escape(protocol.meta)}</p><p class="service-description">${escape(protocol.description)}</p><details class="service-details protocol-details"><summary>Подробнее о формате работы</summary><p>${escape(protocol.details)}</p><ul>${protocol.benefits.map(item => `<li>${escape(item)}</li>`).join('')}</ul><p>${escape(protocol.closing)}</p></details><p class="service-price">${priceMarkup(protocol)}</p>${protocolButton}</div></article>`;
   }
 
   // Telegram and VK: Simple Icons (CC0). MAX: the official monochrome brand mark.
@@ -187,7 +203,7 @@
     $('#booking-description').textContent = selected.result;
     const payment = selected.payment;
     $('#booking-payment').hidden = !payment;
-    $('#booking-payment').innerHTML = payment ? `<h3>Оплата поэтапно</h3><p><strong>${money(payment.upfront)}</strong> — вносите сразу.</p><p>Затем <strong>${money(payment.perSession)}</strong> перед каждой из ${payment.sessionCount} сессий.</p><p>Всего — ${money(selected.price)} за ${payment.sessionCount} сессий.</p><p class="payment-saving">${escape(selected.savingNote)}</p>` : '';
+    $('#booking-payment').innerHTML = payment ? `<h3>Оплата поэтапно</h3><p>Для начала работы предусмотрен первый платёж — <strong>${money(payment.upfront)} в день оформления</strong>. Эта сумма входит в общую стоимость программы и учитывается при дальнейших расчётах.</p><p>Оставшиеся ${money(selected.price - payment.upfront)} оплачиваются постепенно — по ${money(payment.perSession)} перед каждой из ${payment.sessionCount} встреч.</p><p>Периодичность консультаций мы определяем индивидуально: раз в 7, 10 или 14 дней.</p>` : '';
     const message = selected.bookingMessage || `Здравствуйте! Меня интересует ${selected.name}. Хочу записаться на встречу.`;
     const messengerLinks = socials.map(([key, label]) => {
       const contact = safeLink(content.contacts[key]) || safeLink(footerContacts[key]);
