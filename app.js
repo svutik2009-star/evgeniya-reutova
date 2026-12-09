@@ -97,8 +97,8 @@
   if (protocol) {
     const protocolContact = withTelegramDraft(protocol.url, content.telegramMessages?.protocol);
     const protocolButton = protocolContact
-      ? `<a class="button button-primary" href="${escape(protocolContact)}" target="_blank" rel="noopener noreferrer">Получить протокол <span aria-hidden="true">↗</span></a>`
-      : '<button class="button button-primary" data-protocol>Получить протокол <span aria-hidden="true">↗</span></button>';
+      ? `<a class="button button-primary" href="${escape(protocolContact)}" target="_blank" rel="noopener noreferrer">Получить практику <span aria-hidden="true">↗</span></a>`
+      : '<button class="button button-primary" data-protocol>Получить практику <span aria-hidden="true">↗</span></button>';
     $('#protocol-title').textContent = protocol.name;
     $('#protocol-content').innerHTML = `<article class="service-card protocol-card"><img class="protocol-cover" src="${escape(safeImage(protocol.image))}" alt="Иллюстрация «Импульс — действие»" loading="lazy"><div class="protocol-copy"><h3>${escape(protocol.name)}</h3><p class="service-meta">${escape(protocol.meta)}</p><p class="service-description">${escape(protocol.description)}</p><details class="service-details protocol-details"><summary>Подробнее о формате работы</summary><p>${escape(protocol.details)}</p><ul>${protocol.benefits.map(item => `<li>${escape(item)}</li>`).join('')}</ul><p>${escape(protocol.closing)}</p></details><p class="service-price">${priceMarkup(protocol)}</p>${protocolButton}</div></article>`;
   }
@@ -330,7 +330,7 @@
       openDialog($('#image-dialog'));
     }
     if (event.target.closest('[data-protocol]')) {
-      $('#protocol-next').innerHTML = '<div class="booking-unavailable" role="status"><strong>Получение в Telegram</strong><p>Получить протокол можно в личной переписке с Евгенией. Контакт для связи скоро появится здесь.</p></div>';
+      $('#protocol-next').innerHTML = '<div class="booking-unavailable" role="status"><strong>Получение в Telegram</strong><p>Получить практику можно в личной переписке с Евгенией. Контакт для связи скоро появится здесь.</p></div>';
       openDialog($('#protocol-dialog'));
     }
     const reviewControl = event.target.closest('[data-review-direction]');
